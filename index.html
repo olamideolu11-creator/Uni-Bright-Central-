@@ -1,0 +1,2371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Uni Bright Central (Hackathon Demo)</title>
+  <meta name="description" content="Single-file LMS-style demo: unified intelligent dashboard + courses + grades + opportunities. Includes JSON/ICS import and demo presets." />
+  <style>
+    :root{
+      /* Cream background + modern LMS-like neutrals */
+      --bg: #f6f1e7;
+      --panel: #fffdf8;
+      --panel2:#fbf6ea;
+      --text: #1f2937;
+      --muted:#5b6472;
+      --faint:#808a98;
+      --line:#e7dcc8;
+      --shadow: 0 14px 30px rgba(31,41,55,.10);
+      --shadow2: 0 10px 22px rgba(31,41,55,.08);
+
+      --accent:#2563eb;
+      --accent2:#7c3aed;
+
+      --good:#0f766e;
+      --warn:#b45309;
+      --bad:#b91c1c;
+
+      --r: 18px;
+      --r2: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      --headerH: 70px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(37,99,235,.10), transparent 60%),
+                  radial-gradient(900px 500px at 100% 0%, rgba(124,58,237,.08), transparent 55%),
+                  radial-gradient(900px 700px at 30% 120%, rgba(15,118,110,.07), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:50;
+      height: var(--headerH);
+      backdrop-filter: blur(10px);
+      background: rgba(246,241,231,.82);
+      border-bottom: 1px solid rgba(231,220,200,.9);
+    }
+
+    .header-inner{
+      max-width: 1200px;
+      margin:0 auto;
+      height:100%;
+      padding: 10px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width: 240px;
+    }
+    .logo{
+      width:44px;height:44px;
+      border-radius: 14px;
+      display:grid; place-items:center;
+      background: linear-gradient(135deg, rgba(37,99,235,.95), rgba(124,58,237,.88));
+      color:white;
+      font-weight: 900;
+      box-shadow: var(--shadow2);
+      letter-spacing:.4px;
+    }
+    .brand .title{
+      display:flex; flex-direction:column; gap:2px;
+      line-height:1.15;
+    }
+    .brand .title strong{font-size:13px}
+    .brand .title span{font-size:12px;color:var(--muted)}
+
+    .top-nav{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex: 1;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    .navlink{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: rgba(255,255,255,.45);
+      color: var(--text);
+      box-shadow: 0 1px 0 rgba(31,41,55,.03);
+      transition: background .2s ease, border-color .2s ease, transform .08s ease;
+      user-select:none;
+    }
+    .navlink:hover{
+      background: rgba(255,255,255,.75);
+      border-color: rgba(37,99,235,.20);
+      text-decoration:none;
+    }
+    .navlink:active{transform: translateY(1px)}
+    .navlink.active{
+      background: rgba(37,99,235,.12);
+      border-color: rgba(37,99,235,.35);
+      color: #0b2a7a;
+    }
+    .navlink svg{width:16px;height:16px}
+
+    .top-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width: 240px;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+    }
+
+    .search{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.65);
+      padding: 10px 12px;
+      min-width: 200px;
+    }
+    .search input{
+      border:0; outline:none;
+      width: 100%;
+      font-size: 13px;
+      background: transparent;
+      color: var(--text);
+    }
+    .search svg{width:16px;height:16px;color:var(--faint)}
+
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.65);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+      cursor:pointer;
+      user-select:none;
+      transition: background .2s ease, border-color .2s ease;
+      white-space:nowrap;
+    }
+    .chip:hover{
+      background: rgba(255,255,255,.78);
+      border-color: rgba(37,99,235,.20);
+    }
+    .chip select{
+      border:0; outline:none;
+      background: transparent;
+      font-weight: 700;
+      cursor:pointer;
+    }
+
+    main{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    section{
+      scroll-margin-top: calc(var(--headerH) + 16px);
+    }
+
+    .hero{
+      margin-top: 8px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+    .hero h1{
+      margin:0;
+      font-size: 20px;
+      letter-spacing:-.2px;
+    }
+    .hero p{
+      margin:6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 760px;
+      line-height:1.45;
+    }
+    .hero .meta{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 10px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.65);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge strong{color: var(--text)}
+    .badge.good{border-color: rgba(15,118,110,.25); background: rgba(15,118,110,.06);}
+    .badge.warn{border-color: rgba(180,83,9,.25); background: rgba(180,83,9,.06);}
+    .badge.bad{border-color: rgba(185,28,28,.22); background: rgba(185,28,28,.06);}
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      margin: 14px 0 8px;
+    }
+    button, .btn{
+      appearance:none;
+      border:1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.75);
+      color: var(--text);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease;
+      font-weight:800;
+      font-size: 13px;
+    }
+    button:hover, .btn:hover{
+      background: rgba(255,255,255,.92);
+      border-color: rgba(37,99,235,.20);
+      text-decoration:none;
+    }
+    button:active{transform: translateY(1px)}
+    .btn.primary{
+      background: rgba(37,99,235,.12);
+      border-color: rgba(37,99,235,.32);
+      color:#0b2a7a;
+    }
+    .btn.primary:hover{
+      background: rgba(37,99,235,.16);
+      border-color: rgba(37,99,235,.45);
+    }
+    .btn.danger{
+      background: rgba(185,28,28,.08);
+      border-color: rgba(185,28,28,.20);
+      color:#7f1d1d;
+    }
+    .btn.danger:hover{
+      background: rgba(185,28,28,.10);
+      border-color: rgba(185,28,28,.28);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .card{
+      grid-column: span 12;
+      border-radius: var(--r);
+      background: linear-gradient(180deg, rgba(255,253,248,.96), rgba(251,246,234,.92));
+      border: 1px solid rgba(231,220,200,.95);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding: 14px 14px 10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(231,220,200,.88);
+      background: rgba(255,255,255,.55);
+    }
+    .card .hd h2{
+      margin:0;
+      font-size: 14px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      letter-spacing: -.1px;
+    }
+    .card .hd .sub{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card .bd{padding:14px}
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi{
+      border-radius: 16px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.70);
+      padding: 12px;
+    }
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size: 20px; font-weight: 950; margin-top:6px}
+    .kpi .hint{font-size: 12px; color: var(--faint); margin-top: 6px; line-height:1.35}
+
+    .rows .row{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(231,220,200,.95);
+    }
+    .rows .row:last-child{border-bottom:none}
+    .row .l{min-width:0}
+    .row .t{
+      font-weight: 900;
+      font-size: 13px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .row .m{font-size: 12px;color:var(--muted);margin-top:3px;line-height:1.35}
+    .row .r{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      flex-shrink:0;
+    }
+
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.65);
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .tag.good{border-color: rgba(15,118,110,.22); color: var(--good); background: rgba(15,118,110,.06)}
+    .tag.warn{border-color: rgba(180,83,9,.22); color: var(--warn); background: rgba(180,83,9,.06)}
+    .tag.bad{border-color: rgba(185,28,28,.18); color: var(--bad); background: rgba(185,28,28,.05)}
+    .mono{font-family: var(--mono)}
+
+    .two-col{display:grid; grid-template-columns: 1fr 1fr; gap: 14px;}
+    .three-col{display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;}
+    .split{display:grid; grid-template-columns: 1.2fr .8fr; gap: 14px;}
+
+    .note{
+      border-radius: 16px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.70);
+      padding: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .note.good {border-color: rgba(15,118,110,.20); background: rgba(15,118,110,.06)}
+    .note.warn {border-color: rgba(180,83,9,.20); background: rgba(180,83,9,.06)}
+    .note.bad  {border-color: rgba(185,28,28,.18); background: rgba(185,28,28,.05)}
+    .note ul{margin:8px 0 0 18px}
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .field label{font-size:12px;color:var(--muted);font-weight:800}
+    input, textarea, select{
+      width:100%;
+      border-radius: 12px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.80);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline:none;
+      color: var(--text);
+    }
+    textarea{min-height: 110px; resize: vertical; font-family: var(--mono); font-size: 12px;}
+    .small{font-size:12px;color:var(--muted)}
+    .right{text-align:right}
+    .hidden{display:none !important}
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      overflow:hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.70);
+    }
+    th, td{
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(231,220,200,.95);
+      text-align:left;
+      vertical-align:top;
+    }
+    th{
+      background: rgba(255,255,255,.78);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    tr:last-child td{border-bottom:none}
+
+    .toast{
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 420px;
+      border-radius: 16px;
+      border: 1px solid rgba(231,220,200,.95);
+      background: rgba(255,255,255,.92);
+      box-shadow: var(--shadow2);
+      padding: 12px;
+      z-index: 80;
+      display:none;
+    }
+    .toast.show{display:block}
+    .toast .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .toast .hd strong{font-size:13px}
+    .toast .bd{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+    .toast .x{padding:6px 10px;border-radius:10px}
+
+    @media (max-width: 980px){
+      .top-actions{min-width: 0}
+      .search{min-width: 0; flex:1}
+      .kpis{grid-template-columns: 1fr 1fr}
+      .two-col, .three-col, .split{grid-template-columns: 1fr}
+      .brand{min-width: 0}
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">CU</div>
+      <div class="title">
+        <strong>Uni Bright Central</strong>
+        <span>Hackathon demo • unified intelligent dashboard</span>
+      </div>
+    </div>
+
+    <nav class="top-nav" aria-label="Primary">
+      <a class="navlink" href="#home" data-jump="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        Home
+      </a>
+      <a class="navlink" href="#courses" data-jump="courses" aria-label="Courses">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 19V6a2 2 0 0 1 2-2h12v17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M6 22h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 8h8M8 12h8M8 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Courses
+      </a>
+      <a class="navlink" href="#grades" data-jump="grades" aria-label="Grades">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M8 16v-5M12 16V8M16 16v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Grades
+      </a>
+      <a class="navlink" href="#opportunities" data-jump="opportunities" aria-label="Opportunities">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 3a7 7 0 0 0-4 12c.5.5 1 1.2 1 2h6c0-.8.5-1.5 1-2a7 7 0 0 0-4-12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M10 9h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Opportunities
+      </a>
+    </nav>
+
+    <div class="top-actions">
+      <div class="search" title="Demo search (filters visible items)">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
+          <path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search priorities, courses, announcements…" />
+      </div>
+      <div class="chip" title="Switch demo view (student/faculty/advisor)">
+        Role:
+        <select id="roleSelect" aria-label="Role">
+          <option value="student">Student</option>
+          <option value="faculty">Faculty</option>
+          <option value="advisor">Advisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <h1 id="heroTitle">Uni Bright Central — Intelligent Dashboard</h1>
+      <p id="heroDesc">
+        Slide-aligned MVP: a unified, intelligent dashboard that consolidates deadlines, grades, communications, Zoom links, and contextual opportunities—with explainable “AI-style” prioritization and supportive risk nudges.
+      </p>
+      <div class="meta">
+        <span class="badge" id="modeBadge"><strong>Mode:</strong> Mock</span>
+        <span class="badge" id="datasetBadge"><strong>Dataset:</strong> Grad Student (Heavy Week)</span>
+        <span class="badge" id="updatedBadge"><strong>Updated:</strong> —</span>
+        <span class="badge" id="savedBadge"><strong>Saved:</strong> 0</span>
+      </div>
+    </div>
+
+    <div class="toolbar" aria-label="Actions">
+      <button class="btn" id="btnRefresh">↻ Refresh</button>
+      <button class="btn" id="btnExportJSON">⬇ Export JSON</button>
+      <button class="btn" id="btnExportICS">📅 Export .ics</button>
+      <button class="btn primary" id="btnOpenSetup">⚙ Setup / Import</button>
+    </div>
+  </div>
+
+  <section id="home" aria-label="Home">
+    <div class="grid" id="homeGrid"></div>
+  </section>
+
+  <section id="courses" aria-label="Courses" style="margin-top:18px;">
+    <div class="grid" id="coursesGrid"></div>
+  </section>
+
+  <section id="grades" aria-label="Grades" style="margin-top:18px;">
+    <div class="grid" id="gradesGrid"></div>
+  </section>
+
+  <section id="opportunities" aria-label="Opportunities" style="margin-top:18px;">
+    <div class="grid" id="oppsGrid"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="hd">
+      <strong id="toastTitle">Notice</strong>
+      <button class="btn x" id="toastClose">✕</button>
+    </div>
+    <div class="bd" id="toastBody"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  // ------------------------------
+  // Storage + Schema
+  // ------------------------------
+  const STORAGE_KEY = "cu_ubc_demo_state_v4";
+  const MAX_FEEDBACK = 150;
+
+  const DEFAULTS = {
+    mode: "mock",                 // mock | import
+    datasetName: "Grad Student (Heavy Week)",
+    role: "student",              // student | faculty | advisor
+    lastUpdatedISO: "",
+    search: "",
+    savedOppIds: [],
+    ui: { setupOpen: false, prioHorizon: "today" }, // today | week
+    uxFeedback: [],
+    data: null
+  };
+
+  function structuredCloneSafe(x){ return (window.structuredClone ? structuredClone(x) : JSON.parse(JSON.stringify(x))); }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredCloneSafe(DEFAULTS);
+      const parsed = JSON.parse(raw);
+      return deepMerge(structuredCloneSafe(DEFAULTS), parsed);
+    } catch {
+      return structuredCloneSafe(DEFAULTS);
+    }
+  }
+
+  function saveState(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function deepMerge(target, src){
+    for (const k of Object.keys(src || {})){
+      if (src[k] && typeof src[k] === "object" && !Array.isArray(src[k])){
+        target[k] = deepMerge(target[k] || {}, src[k]);
+      } else {
+        target[k] = src[k];
+      }
+    }
+    return target;
+  }
+
+  const state = loadState();
+
+  // ------------------------------
+  // Helpers
+  // ------------------------------
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+
+  const escapeHtml = (s) => String(s ?? "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+
+  function nowISO(){ return new Date().toISOString(); }
+
+  function fmtDateTime(iso){
+    try{
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, { weekday:"short", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+    } catch { return String(iso||"—"); }
+  }
+
+  function daysUntil(iso){
+    const t = new Date(iso).getTime();
+    return Math.ceil((t - Date.now()) / (24*60*60*1000));
+  }
+
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+  function toast(title, body){
+    $("#toastTitle").textContent = title;
+    $("#toastBody").textContent = body;
+    $("#toast").classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=> $("#toast").classList.remove("show"), 4200);
+  }
+
+  $("#toastClose").addEventListener("click", ()=> $("#toast").classList.remove("show"));
+
+  function downloadBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function sentenceCase(s){
+    const t = String(s||"").trim();
+    return t ? (t[0].toUpperCase()+t.slice(1)) : "";
+  }
+
+  // ------------------------------
+  // Demo datasets (presets)
+  // ------------------------------
+  function isoDaysFromNow(delta, hour=23, min=59){
+    const d = new Date();
+    d.setDate(d.getDate() + delta);
+    d.setHours(hour, min, 0, 0);
+    return d.toISOString();
+  }
+
+  const PRESETS = [
+    {
+      name: "Grad Student (Heavy Week)",
+      data: {
+        meta: { name:"Grad Student (Heavy Week)", note:"High workload week: project + thesis check-in." },
+        courses: [
+          { orgUnitId: 10101, code: "COMP 5900", name: "Applied ML for Systems", instructor: "Dr. Nguyen", zoom: "https://zoom.us/j/1234567890" },
+          { orgUnitId: 10102, code: "SYSC 6002", name: "Research Methods", instructor: "Dr. Patel", zoom: "https://zoom.us/j/2223334444" },
+          { orgUnitId: 10103, code: "THES 9999", name: "Thesis Supervision", instructor: "Dr. Chen", zoom: "" }
+        ],
+        announcements: [
+          { orgUnitId: 10101, title: "Project 2 rubric posted", date: isoDaysFromNow(-1, 9, 12), body: "Rubric + starter notebook are now available." },
+          { orgUnitId: 10102, title: "Reading group sign-up", date: isoDaysFromNow(-2, 11, 5), body: "Pick a paper and join a session." },
+          { orgUnitId: 10101, title: "Office hours updated", date: isoDaysFromNow(-3, 14, 10), body: "New OH time: Thu 2–3pm." }
+        ],
+        deadlines: [
+          { orgUnitId: 10101, title: "Quiz 4", due: isoDaysFromNow(1, 23, 59), points: 10, type: "Quiz", estimatedMinutes: 35, difficulty: 2 },
+          { orgUnitId: 10101, title: "Project 2 submission", due: isoDaysFromNow(3, 23, 59), points: 25, type: "Dropbox", estimatedMinutes: 180, difficulty: 4 },
+          { orgUnitId: 10102, title: "Annotated bibliography", due: isoDaysFromNow(5, 17, 0), points: 15, type: "Assignment", estimatedMinutes: 140, difficulty: 4 },
+          { orgUnitId: 10103, title: "Supervisor check-in", due: isoDaysFromNow(2, 10, 0), points: 0, type: "Meeting", estimatedMinutes: 30, difficulty: 1 }
+        ],
+        grades: [
+          { orgUnitId: 10101, item: "Project 1", score: 21, outOf: 25 },
+          { orgUnitId: 10101, item: "Quiz 3", score: 8, outOf: 10 },
+          { orgUnitId: 10102, item: "Proposal draft", score: 14, outOf: 15 }
+        ],
+        notifications: [
+          { source:"Email", kind:"Email", ts: isoDaysFromNow(-1, 19, 20), title:"TA hours confirmed for next week", detail:"Reply if you can’t attend." },
+          { source:"Teams", kind:"Teams", ts: isoDaysFromNow(0, 8, 40), title:"Lab channel: dataset link posted", detail:"Pinned in #resources." }
+        ],
+        opportunities: [
+          { id:"opp-1", title:"Future Learning Lab: Research Assistantships", tags:["research","paid"], fit:["learning","education"], url:"https://carleton.ca/" },
+          { id:"opp-2", title:"Department TA/Marker Pool (Teaching experience)", tags:["teaching","experience"], fit:["teaching"], url:"https://carleton.ca/" },
+          { id:"opp-3", title:"Applied Project Pathway (experiential)", tags:["experiential","industry"], fit:["applied","portfolio"], url:"https://carleton.ca/" }
+        ],
+        facultyClasslist: [
+          { userId: 501, name: "A. Student", lastActivityDays: 2, avg: 78, overdue: 0 },
+          { userId: 502, name: "B. Student", lastActivityDays: 11, avg: 62, overdue: 2 },
+          { userId: 503, name: "C. Student", lastActivityDays: 6, avg: 55, overdue: 1 },
+          { userId: 504, name: "D. Student", lastActivityDays: 1, avg: 91, overdue: 0 }
+        ],
+        advisor: {
+          workloadHours: 18,
+          notes: "High workload week due to Project 2 + thesis check-in.",
+          focus: ["ML Systems", "Methods", "Thesis"]
+        }
+      }
+    },
+    {
+      name: "Grad Student (Light Week)",
+      data: {
+        meta: { name:"Grad Student (Light Week)", note:"Low workload week: mostly reading and a single check-in." },
+        courses: [
+          { orgUnitId: 20101, code: "ECON 5600", name: "Applied Econometrics", instructor: "Dr. Singh", zoom: "https://zoom.us/j/3334445555" },
+          { orgUnitId: 20102, code: "HIST 5701", name: "Research Seminar", instructor: "Dr. Alvarez", zoom: "" }
+        ],
+        announcements: [
+          { orgUnitId: 20102, title: "Seminar schedule updated", date: isoDaysFromNow(-2, 16, 30), body: "New presenters added for next month." }
+        ],
+        deadlines: [
+          { orgUnitId: 20101, title: "Problem set 3", due: isoDaysFromNow(6, 23, 59), points: 20, type: "Assignment", estimatedMinutes: 120, difficulty: 3 },
+          { orgUnitId: 20102, title: "Weekly reading reflection", due: isoDaysFromNow(2, 18, 0), points: 5, type: "Discussion", estimatedMinutes: 30, difficulty: 2 }
+        ],
+        grades: [
+          { orgUnitId: 20101, item: "Problem set 2", score: 18, outOf: 20 }
+        ],
+        notifications: [
+          { source:"Email", kind:"Email", ts: isoDaysFromNow(-1, 10, 5), title:"Library: Zotero clinic reminder", detail:"Drop in Wed 3pm." }
+        ],
+        opportunities: [
+          { id:"opp-a", title:"Library workshop: Zotero + Literature reviews", tags:["skills","writing"], fit:["methods"], url:"https://carleton.ca/" },
+          { id:"opp-b", title:"Micro-grant call (student-led event)", tags:["funding"], fit:["research"], url:"https://carleton.ca/" }
+        ],
+        facultyClasslist: [
+          { userId: 601, name: "E. Student", lastActivityDays: 3, avg: 82, overdue: 0 },
+          { userId: 602, name: "F. Student", lastActivityDays: 8, avg: 67, overdue: 1 }
+        ],
+        advisor: { workloadHours: 9, notes:"Light week: steady progress.", focus:["Seminar","Econometrics"] }
+      }
+    },
+    {
+      name: "At-Risk Scenario (Demo)",
+      data: {
+        meta: { name:"At-Risk Scenario (Demo)", note:"Designed to show risk flags + supportive intervention." },
+        courses: [
+          { orgUnitId: 30101, code: "COMP 5500", name: "Advanced Algorithms", instructor: "Dr. Kim", zoom:"https://zoom.us/j/7778889999" },
+          { orgUnitId: 30102, code: "STAT 5200", name: "Statistical Inference", instructor: "Dr. Moore", zoom:"" }
+        ],
+        announcements: [
+          { orgUnitId: 30101, title: "Midterm solutions posted", date: isoDaysFromNow(-1, 13, 15), body:"Review solutions before next assignment." },
+          { orgUnitId: 30102, title: "Office hours reminder", date: isoDaysFromNow(-2, 9, 0), body:"Support available this week." }
+        ],
+        deadlines: [
+          { orgUnitId: 30101, title: "Assignment 4 (late)", due: isoDaysFromNow(-2, 23, 59), points: 20, type:"Assignment", estimatedMinutes: 160, difficulty: 4 },
+          { orgUnitId: 30102, title: "Problem set 5 (late)", due: isoDaysFromNow(-1, 17, 0), points: 15, type:"Assignment", estimatedMinutes: 120, difficulty: 3 },
+          { orgUnitId: 30101, title: "Quiz 6", due: isoDaysFromNow(1, 23, 59), points: 10, type:"Quiz", estimatedMinutes: 40, difficulty: 2 }
+        ],
+        grades: [
+          { orgUnitId: 30101, item: "Midterm", score: 42, outOf: 100 },
+          { orgUnitId: 30102, item: "Problem set 4", score: 8, outOf: 15 }
+        ],
+        notifications: [
+          { source:"Teams", kind:"Teams", ts: isoDaysFromNow(-1, 18, 10), title:"Peer study group started", detail:"Join #algorithms-help" },
+          { source:"Email", kind:"Email", ts: isoDaysFromNow(0, 7, 50), title:"Reminder: upcoming quiz", detail:"Consider office hours today." }
+        ],
+        opportunities: [
+          { id:"opp-x", title:"Study group matching (peer support)", tags:["support","community"], fit:["success"], url:"https://carleton.ca/" },
+          { id:"opp-y", title:"Learning skills workshop (time management)", tags:["skills"], fit:["success"], url:"https://carleton.ca/" }
+        ],
+        facultyClasslist: [
+          { userId: 701, name: "G. Student", lastActivityDays: 16, avg: 52, overdue: 3 },
+          { userId: 702, name: "H. Student", lastActivityDays: 10, avg: 61, overdue: 1 },
+          { userId: 703, name: "I. Student", lastActivityDays: 2,  avg: 89, overdue: 0 }
+        ],
+        advisor: { workloadHours: 22, notes:"High concern: overdue items + low grades.", focus:["Algorithms","Inference"] }
+      }
+    }
+  ];
+
+  function pickPreset(name){
+    const p = PRESETS.find(x => x.name === name) || PRESETS[0];
+    state.data = structuredCloneSafe(p.data);
+    state.datasetName = p.name;
+    state.mode = "mock";
+    state.lastUpdatedISO = nowISO();
+    saveState();
+    toast("Preset loaded", p.name);
+  }
+
+  if (!state.data) pickPreset(DEFAULTS.datasetName);
+
+  // ------------------------------
+  // Aggregations + Risk (simple + explainable)
+  // ------------------------------
+  function computeGradeStats(grades){
+    if (!grades || !grades.length) return { overallPercent: null, note:"No grade items yet (or not imported)." };
+    let num=0, den=0;
+    for (const g of grades){
+      if (typeof g.score === "number" && typeof g.outOf === "number" && g.outOf > 0){
+        num += g.score; den += g.outOf;
+      }
+    }
+    if (!den) return { overallPercent: null, note:"Grade items exist but totals unavailable." };
+    const p = Math.round((num/den)*100);
+    return { overallPercent: p, note:"Simple points-based aggregate (demo)." };
+  }
+
+  function riskScore({ overdueCount, dueSoonCount, avgPercent, inactivityDays }){
+    let score = 0;
+    score += Math.min(40, (overdueCount||0) * 18);
+    score += Math.min(25, (dueSoonCount||0) * 8);
+    if (typeof avgPercent === "number") {
+      if (avgPercent < 55) score += 25;
+      else if (avgPercent < 65) score += 18;
+      else if (avgPercent < 75) score += 8;
+    }
+    if (typeof inactivityDays === "number") {
+      if (inactivityDays >= 14) score += 20;
+      else if (inactivityDays >= 7) score += 12;
+      else if (inactivityDays >= 4) score += 6;
+    }
+    return clamp(Math.round(score), 0, 100);
+  }
+
+  function scoreTag(score){
+    if (score >= 60) return { cls:"bad", label:`High (${score})` };
+    if (score >= 30) return { cls:"warn", label:`Medium (${score})` };
+    return { cls:"good", label:`Low (${score})` };
+  }
+
+  function courseById(orgUnitId){
+    return (state.data?.courses || []).find(c => String(c.orgUnitId) === String(orgUnitId));
+  }
+
+  // ------------------------------
+  // "AI-style" Prioritization (explainable heuristic)
+  // ------------------------------
+  function inferMinutes(d){
+    if (typeof d.estimatedMinutes === "number") return d.estimatedMinutes;
+    const type = String(d.type||"").toLowerCase();
+    if (type.includes("meeting")) return 30;
+    if (type.includes("quiz")) return 40;
+    if (type.includes("discussion")) return 30;
+    if (type.includes("assignment")) return 120;
+    if (type.includes("dropbox") || type.includes("project")) return 180;
+    return 60;
+  }
+
+  function inferDifficulty(d){
+    if (typeof d.difficulty === "number") return clamp(d.difficulty, 1, 5);
+    const pts = Number(d.points||0);
+    if (pts >= 25) return 4;
+    if (pts >= 15) return 3;
+    if (pts >= 8) return 2;
+    return 1;
+  }
+
+  function priorityForDeadline(d, context){
+    const du = daysUntil(d.due);
+    const minutes = inferMinutes(d);
+    const diff = inferDifficulty(d);
+    const points = Number(d.points||0);
+
+    // urgency: heavily weights overdue & near due
+    let urgency = 0;
+    if (du < 0) urgency = 110;
+    else urgency = clamp(90 - du * 18, 0, 90);
+
+    // impact: points + type nudges (projects/assignments > quizzes)
+    let impact = clamp(points * 1.6, 0, 45);
+    const t = String(d.type||"").toLowerCase();
+    if (t.includes("project") || t.includes("dropbox")) impact += 10;
+    if (t.includes("assignment")) impact += 6;
+    if (t.includes("meeting")) impact += 2;
+
+    // effort: we don't want to bury large tasks; we *surface them earlier* if due soon.
+    // If due is close and minutes are high, boost; if far and minutes high, mild penalty.
+    const effort = clamp(minutes / 30, 1, 10); // 1..10
+    let effortAdj = 0;
+    if (du <= 3 && minutes >= 120) effortAdj += 10;     // start early
+    if (du >= 7 && minutes >= 180) effortAdj -= 6;      // can schedule later
+
+    // workload stacking: if multiple deadlines land within 48h, boost earlier tasks slightly
+    const stacking = clamp((context.dueSoonCount||0) * 1.6, 0, 10);
+
+    // final score
+    const score = clamp(Math.round(urgency*0.55 + impact*0.30 + effortAdj + stacking), 0, 100);
+
+    // explanations
+    const reasons = [];
+    if (du < 0) reasons.push(`Overdue by ${Math.abs(du)} day(s)`);
+    else if (du === 0) reasons.push("Due today");
+    else if (du === 1) reasons.push("Due tomorrow");
+    else reasons.push(`Due in ${du} days`);
+    if (points) reasons.push(`${points} pts impact`);
+    reasons.push(`${minutes} min est`);
+    if (diff >= 4) reasons.push("Higher complexity");
+    if (du <= 3 && minutes >= 120) reasons.push("Start early (large task)");
+
+    return { score, reasons, minutes, diff, du };
+  }
+
+  function buildPriorityList(deadlines){
+    const sorted = (deadlines||[])
+      .filter(d => d.due)
+      .slice()
+      .sort((a,b)=> new Date(a.due)-new Date(b.due));
+
+    const dueSoonCount = sorted.filter(d => {
+      const du = daysUntil(d.due);
+      return du >= 0 && du <= 2;
+    }).length;
+
+    const ctx = { dueSoonCount };
+
+    const enriched = sorted.map(d => ({ d, ...priorityForDeadline(d, ctx) }))
+      .sort((a,b)=> b.score - a.score);
+
+    return enriched;
+  }
+
+  function priorityLabel(score){
+    if (score >= 85) return { cls:"bad", label:"Top" };
+    if (score >= 65) return { cls:"warn", label:"High" };
+    if (score >= 45) return { cls:"", label:"Medium" };
+    return { cls:"good", label:"Low" };
+  }
+
+  function recommendedActions({ risk, overdue, dueSoon, hasZoomLinks }){
+    const actions = [];
+    if (overdue > 0) actions.push("Clear 1 overdue item first (reduces risk fastest).");
+    if (dueSoon > 0) actions.push("Pick 1 “due soon” task and start a 25-minute focus sprint.");
+    if (risk >= 60) actions.push("Use office hours or a quick message to instructor for clarification.");
+    if (!hasZoomLinks) actions.push("Pin your office hours / meeting links somewhere consistent.");
+    actions.push("Turn the top 3 priorities into calendar blocks (even 30–60 min blocks).");
+    return actions.slice(0, 5);
+  }
+
+  // ------------------------------
+  // Opportunity matching (explainable)
+  // ------------------------------
+  function opportunityFitScore(opp, courses){
+    const text = (courses||[]).map(c => `${c.code} ${c.name}`).join(" ").toLowerCase();
+    const tags = [...(opp.tags||[]), ...(opp.fit||[])].map(s=>String(s).toLowerCase());
+    let score = 0;
+    for (const t of tags){
+      if (!t) continue;
+      score += text.includes(t) ? 18 : 4;
+    }
+    return clamp(score, 0, 100);
+  }
+
+  function opportunityReasons(opp, courses){
+    const text = (courses||[]).map(c => `${c.code} ${c.name}`.toLowerCase()).join(" ");
+    const reasons = [];
+    const tags = (opp.tags||[]).map(t=>String(t).toLowerCase());
+    const fit = (opp.fit||[]).map(f=>String(f).toLowerCase());
+
+    const matched = [...tags, ...fit].filter(t => t && text.includes(t));
+    if (matched.length) reasons.push("Matches course themes: " + matched.slice(0,3).map(sentenceCase).join(", "));
+    if ((opp.tags||[]).includes("research")) reasons.push("Supports research pathway");
+    if ((opp.tags||[]).includes("experiential")) reasons.push("Experiential learning fit");
+    if ((opp.tags||[]).includes("paid")) reasons.push("Paid opportunity");
+    if (!reasons.length) reasons.push("Recommended based on program context (demo match)");
+    return reasons.slice(0,2);
+  }
+
+  // ------------------------------
+  // Import / Export (JSON + ICS)
+  // ------------------------------
+  function exportJSON(){
+    const payload = {
+      exportedAt: nowISO(),
+      mode: state.mode,
+      datasetName: state.datasetName,
+      data: state.data
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    downloadBlob(blob, "uni-bright-central-demo.json");
+    toast("Exported", "Downloaded JSON snapshot.");
+  }
+
+  function exportICS(){
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Uni Bright Central//Hackathon Demo//EN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH"
+    ];
+
+    const deadlines = (state.data?.deadlines || []).filter(d => d.due).slice(0, 250);
+    for (const d of deadlines){
+      const c = courseById(d.orgUnitId);
+      const uid = `cu-${String(d.orgUnitId||"x")}-${hash(String(d.title)+String(d.due))}@demo`;
+      const dt = toICSDate(new Date(d.due));
+      const summary = sanitizeICS(`${d.title} (${c ? c.code : "Course"})`);
+      const desc = sanitizeICS(`${c ? c.name : ""} • Type: ${d.type||"Task"} • Points: ${d.points ?? 0}`);
+      lines.push("BEGIN:VEVENT","UID:" + uid,"DTSTAMP:" + toICSDate(new Date()),"DTSTART:" + dt,"DTEND:" + dt,"SUMMARY:" + summary,"DESCRIPTION:" + desc,"END:VEVENT");
+    }
+
+    lines.push("END:VCALENDAR");
+    const blob = new Blob([lines.join("\r\n")], {type:"text/calendar;charset=utf-8"});
+    downloadBlob(blob, "uni-bright-central-deadlines.ics");
+    toast("Exported", "Downloaded .ics file.");
+  }
+
+  function toICSDate(d){
+    const pad = n => String(n).padStart(2,"0");
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  }
+  function sanitizeICS(s){
+    return String(s||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+  }
+  function hash(s){
+    let h = 2166136261;
+    for (let i=0;i<s.length;i++){
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  // ICS import: minimal VEVENT parser (enough for demo)
+  function parseICS(text){
+    const rawLines = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n").split("\n");
+    const lines = [];
+    for (const ln of rawLines){
+      if ((ln.startsWith(" ") || ln.startsWith("\t")) && lines.length) lines[lines.length - 1] += ln.trimStart();
+      else lines.push(ln.trimEnd());
+    }
+
+    const events = [];
+    let inEvent = false;
+    let cur = {};
+
+    for (const ln of lines){
+      if (ln === "BEGIN:VEVENT"){ inEvent = true; cur = {}; continue; }
+      if (ln === "END:VEVENT"){ inEvent = false; events.push(cur); cur = {}; continue; }
+      if (!inEvent) continue;
+
+      const idx = ln.indexOf(":");
+      if (idx === -1) continue;
+
+      const left = ln.slice(0, idx);
+      const val = ln.slice(idx+1);
+
+      const key = left.split(";")[0].toUpperCase();
+      if (key === "SUMMARY") cur.summary = val;
+      if (key === "DESCRIPTION") cur.description = val;
+      if (key === "DTSTART") cur.dtstart = val;
+      if (key === "DTEND") cur.dtend = val;
+      if (key === "LOCATION") cur.location = val;
+    }
+
+    const deadlines = [];
+    for (const e of events){
+      const due = parseICSDate(e.dtstart || e.dtend);
+      if (!due) continue;
+      deadlines.push({
+        orgUnitId: null,
+        title: (e.summary || "Calendar event").trim(),
+        due: due.toISOString(),
+        points: 0,
+        type: "Calendar",
+        estimatedMinutes: 30,
+        difficulty: 1
+      });
+    }
+    return deadlines;
+  }
+
+  function parseICSDate(s){
+    if (!s) return null;
+    const str = String(s).trim();
+    try{
+      if (/^\d{8}$/.test(str)){
+        const y = +str.slice(0,4), m = +str.slice(4,6)-1, d=+str.slice(6,8);
+        return new Date(Date.UTC(y,m,d,12,0,0));
+      }
+      if (/^\d{8}T\d{6}Z$/.test(str)){
+        const y=+str.slice(0,4), m=+str.slice(4,6)-1, d=+str.slice(6,8);
+        const hh=+str.slice(9,11), mm=+str.slice(11,13), ss=+str.slice(13,15);
+        return new Date(Date.UTC(y,m,d,hh,mm,ss));
+      }
+      if (/^\d{8}T\d{6}$/.test(str)){
+        const y=+str.slice(0,4), m=+str.slice(4,6)-1, d=+str.slice(6,8);
+        const hh=+str.slice(9,11), mm=+str.slice(11,13), ss=+str.slice(13,15);
+        return new Date(y, m, d, hh, mm, ss);
+      }
+    } catch {}
+    return null;
+  }
+
+  function importJSONText(text){
+    const obj = JSON.parse(text);
+    const data = obj.data ? obj.data : obj;
+    validateData(data);
+    state.data = data;
+    state.mode = "import";
+    state.datasetName = data?.meta?.name || "Imported dataset";
+    state.lastUpdatedISO = nowISO();
+    saveState();
+  }
+
+  function validateData(data){
+    if (!data || typeof data !== "object") throw new Error("JSON must be an object.");
+    const reqArrays = ["courses","deadlines","announcements","grades","opportunities"];
+    for (const k of reqArrays){
+      if (data[k] != null && !Array.isArray(data[k])) throw new Error(`Field "${k}" must be an array if present.`);
+    }
+    if (!Array.isArray(data.courses) || data.courses.length === 0) throw new Error('Dataset must include "courses" array with at least 1 course.');
+  }
+
+  // ------------------------------
+  // Rendering
+  // ------------------------------
+  function setBadges(){
+    $("#modeBadge").innerHTML = `<strong>Mode:</strong> ${escapeHtml(state.mode === "mock" ? "Mock" : "Imported")}`;
+    $("#datasetBadge").innerHTML = `<strong>Dataset:</strong> ${escapeHtml(state.datasetName || "—")}`;
+    $("#updatedBadge").innerHTML = `<strong>Updated:</strong> ${escapeHtml(state.lastUpdatedISO ? fmtDateTime(state.lastUpdatedISO) : "—")}`;
+    $("#savedBadge").innerHTML = `<strong>Saved:</strong> ${escapeHtml((state.savedOppIds||[]).length)}`;
+    $("#roleSelect").value = state.role;
+    $("#searchInput").value = state.search || "";
+  }
+
+  function renderAll(){
+    setBadges();
+    renderHome();
+    renderCourses();
+    renderGrades();
+    renderOpps();
+    applySearchUI();
+  }
+
+  function renderHome(){
+    const grid = $("#homeGrid");
+    const data = state.data;
+
+    const allDeadlines = (data.deadlines || []).slice().filter(d=>d.due).sort((a,b)=> new Date(a.due)-new Date(b.due));
+    const dueSoon = allDeadlines.filter(d => {
+      const du = daysUntil(d.due);
+      return du >= 0 && du <= 3;
+    });
+    const overdue = allDeadlines.filter(d => daysUntil(d.due) < 0);
+
+    const gradeStats = computeGradeStats(data.grades || []);
+    const risk = riskScore({ overdueCount: overdue.length, dueSoonCount: dueSoon.length, avgPercent: gradeStats.overallPercent });
+    const rtag = scoreTag(risk);
+
+    const hasZoomLinks = (data.courses||[]).some(c => !!c.zoom);
+
+    const horizon = state.ui?.prioHorizon || "today";
+    const horizonMaxDays = (horizon === "week") ? 7 : 2;
+
+    const priorities = buildPriorityList(allDeadlines)
+      .filter(x => x.du <= horizonMaxDays || x.du < 0)
+      .slice(0, 8);
+
+    // Unified inbox: announcements + deadlines + optional external notifications
+    const inbox = [
+      ...(data.announcements || []).map(a => ({
+        source: "Brightspace",
+        kind: "Announcement",
+        ts: a.date,
+        title: a.title,
+        orgUnitId: a.orgUnitId,
+        detail: a.body
+      })),
+      ...(data.deadlines || []).map(d => ({
+        source: "Brightspace",
+        kind: "Deadline",
+        ts: d.due,
+        title: d.title,
+        orgUnitId: d.orgUnitId,
+        detail: `${d.type||"Task"} • ${d.points ?? 0} pts`
+      })),
+      ...((data.notifications || []).map(n => ({
+        source: n.source || "External",
+        kind: n.kind || "Notification",
+        ts: n.ts,
+        title: n.title,
+        orgUnitId: null,
+        detail: n.detail
+      })))
+    ].filter(x => x.ts).sort((a,b)=> new Date(b.ts) - new Date(a.ts)).slice(0, 10);
+
+    // Timeline (next 7 days) — deadlines + meetings
+    const timeline = allDeadlines.filter(d => {
+      const du = daysUntil(d.due);
+      return du >= -2 && du <= 7;
+    }).slice(0, 14);
+
+    // Matched opportunities (top 3) + reasons
+    const oppMatches = (data.opportunities||[])
+      .map(o => ({...o, score: opportunityFitScore(o, data.courses), why: opportunityReasons(o, data.courses)}))
+      .sort((a,b)=> b.score-a.score)
+      .slice(0, 3);
+
+    const isFaculty = state.role === "faculty";
+    const isAdvisor = state.role === "advisor";
+
+    const actions = recommendedActions({ risk, overdue: overdue.length, dueSoon: dueSoon.length, hasZoomLinks });
+
+    grid.innerHTML = `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2>
+            <span style="display:inline-flex;gap:10px;align-items:center">
+              <span class="tag mono">MVP</span>
+              Unified + Intelligent Dashboard (slide-aligned)
+            </span>
+          </h2>
+          <div class="sub">AI prioritization • unified inbox • risk nudges • opportunity matching • Zoom quick-join</div>
+        </div>
+        <div class="bd">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">Due soon (≤ 3 days)</div>
+              <div class="value">${dueSoon.length}</div>
+              <div class="hint">Signals urgency—without hunting across tabs.</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Overdue</div>
+              <div class="value">${overdue.length}</div>
+              <div class="hint">${overdue.length ? "Intentional: overdue items float to the top priority list." : "All clear — keep momentum."}</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Overall grade (known items)</div>
+              <div class="value">${gradeStats.overallPercent != null ? gradeStats.overallPercent + "%" : "—"}</div>
+              <div class="hint">${escapeHtml(gradeStats.note)}</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Risk signal (prototype)</div>
+              <div class="value">${risk}</div>
+              <div class="hint">
+                <span class="tag ${rtag.cls}">${escapeHtml(rtag.label)}</span>
+                <span class="small">Explainable signals: overdue + due-soon + grades.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="split" style="margin-top:14px;">
+            <div>
+              <div class="note good">
+                <strong>Priority Planner (explainable “AI”)</strong>
+                <div class="small" style="margin-top:6px;">
+                  Ranks tasks by urgency + impact + workload stacking. Built to reduce “what do I do next?” friction.
+                </div>
+                <div class="two-col" style="margin-top:10px;">
+                  <div class="field">
+                    <label>Horizon</label>
+                    <select id="prioHorizon">
+                      <option value="today">Today / next 48h</option>
+                      <option value="week">This week (7 days)</option>
+                    </select>
+                  </div>
+                  <div class="note" style="margin:0; display:flex; align-items:center; justify-content:space-between;">
+                    <span><strong>Tip:</strong> start the <em>Top</em> item for 25 minutes.</span>
+                    <button class="btn" id="btnFocusSprint">⏱ Focus sprint</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:12px;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>🧭 Do next (ranked)</h2>
+                  <div class="sub">${escapeHtml(horizon === "week" ? "This week" : "Today")} • ${priorities.length} item(s)</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">
+                    ${priorities.length ? priorities.map((x, idx) => {
+                      const d = x.d;
+                      const c = courseById(d.orgUnitId);
+                      const p = priorityLabel(x.score);
+                      const dd = x.du < 0 ? "Overdue" : (x.du === 0 ? "Today" : (x.du === 1 ? "Tomorrow" : `In ${x.du}d`));
+                      return `
+                        <div class="row" data-searchable="1">
+                          <div class="l">
+                            <div class="t">${idx===0 ? "⭐ " : ""}${escapeHtml(d.title)}</div>
+                            <div class="m">
+                              ${c ? `${escapeHtml(c.code)} • ${escapeHtml(c.name)} • ` : ""}${fmtDateTime(d.due)}
+                              • <span class="mono">${escapeHtml(d.type||"Task")}</span>
+                              • ${escapeHtml(dd)}
+                            </div>
+                            <div class="small" style="margin-top:4px;">
+                              Why: ${escapeHtml(x.reasons.join(" • "))}
+                            </div>
+                          </div>
+                          <div class="r">
+                            <span class="tag ${p.cls}">${escapeHtml(p.label)} • ${escapeHtml(x.score)}</span>
+                            <span class="tag mono">${escapeHtml(x.minutes)}m</span>
+                            <button class="btn" data-focus-task="${escapeHtml(d.title)}">Start</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join("") : `<div class="note">No tasks within this horizon.</div>`}
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:12px;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>🎥 Zoom quick-join</h2>
+                  <div class="sub">Meetings + office hours link pattern</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">
+                    ${(data.courses||[]).map(c => `
+                      <div class="row" data-searchable="1">
+                        <div class="l">
+                          <div class="t">${escapeHtml(c.code)} <span class="small">•</span> ${escapeHtml(c.name)}</div>
+                          <div class="m">${escapeHtml(c.instructor || "")}</div>
+                        </div>
+                        <div class="r">
+                          ${c.zoom ? `<a class="btn" href="${c.zoom}" target="_blank" rel="noreferrer">Join</a>` : `<span class="tag">No link</span>`}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                  <div class="note warn" style="margin-top:10px;">
+                    Demo realism: in production, links can be auto-surfaced from course templates or a connector; for hackathon, we prove the workflow.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div>
+              <div class="card" style="box-shadow:none; background:transparent; border:0;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>🔔 Unified Inbox</h2>
+                  <div class="sub">Brightspace + Email + Teams (demo-ready)</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">
+                    ${inbox.map(x => {
+                      const c = courseById(x.orgUnitId);
+                      const kindTag = (x.kind === "Deadline") ? `<span class="tag warn">${escapeHtml(x.kind)}</span>` : `<span class="tag">${escapeHtml(x.kind)}</span>`;
+                      const srcTag = (x.source === "Brightspace") ? `<span class="tag mono">Brightspace</span>` : `<span class="tag mono">${escapeHtml(x.source)}</span>`;
+                      return `
+                        <div class="row" data-searchable="1">
+                          <div class="l">
+                            <div class="t">${escapeHtml(x.title)}</div>
+                            <div class="m">
+                              ${c ? `${escapeHtml(c.code)} • ` : ""}${fmtDateTime(x.ts)} • ${escapeHtml(x.detail || "")}
+                            </div>
+                          </div>
+                          <div class="r">${srcTag}${kindTag}</div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+                  <div class="note" style="margin-top:10px;">
+                    Pitch line: “Features aren’t missing—information is scattered. The inbox makes communications actionable in the same view as deadlines.”
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:12px;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>🧠 Support Nudge (risk → next action)</h2>
+                  <div class="sub">Supportive, explainable interventions</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="note ${rtag.cls === "bad" ? "bad" : rtag.cls === "warn" ? "warn" : "good"}">
+                    <strong>Risk level:</strong> ${escapeHtml(rtag.label)}<br/>
+                    <span class="small">This is a prototype signal for early support—not a grade prediction.</span>
+                    <ul>
+                      ${actions.map(a => `<li>${escapeHtml(a)}</li>`).join("")}
+                    </ul>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                      <button class="btn primary" id="btnBookOH">Book office hours (demo)</button>
+                      <button class="btn" id="btnMessageInstructor">Message instructor (demo)</button>
+                      <button class="btn" id="btnAddCalendarBlock">Add calendar block (demo)</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:12px;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>📆 This week timeline</h2>
+                  <div class="sub">One view across courses</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">
+                    ${timeline.length ? timeline.map(d => {
+                      const c = courseById(d.orgUnitId);
+                      const du = daysUntil(d.due);
+                      const t = String(d.type||"Task").toLowerCase();
+                      const status =
+                        du < 0 ? `<span class="tag bad">Overdue</span>` :
+                        du <= 1 ? `<span class="tag warn">Due soon</span>` :
+                        `<span class="tag">Upcoming</span>`;
+                      const typeTag = t.includes("meeting") ? `<span class="tag mono">Meeting</span>` : `<span class="tag mono">${escapeHtml(d.type||"Task")}</span>`;
+                      return `
+                        <div class="row" data-searchable="1">
+                          <div class="l">
+                            <div class="t">${escapeHtml(d.title)}</div>
+                            <div class="m">${c ? `${escapeHtml(c.code)} • ${escapeHtml(c.name)} • ` : ""}${fmtDateTime(d.due)} • ${escapeHtml(d.points ?? 0)} pts</div>
+                          </div>
+                          <div class="r">${status}${typeTag}</div>
+                        </div>
+                      `;
+                    }).join("") : `<div class="note">No timeline items found.</div>`}
+                  </div>
+                  <div class="note warn" style="margin-top:10px;">
+                    This is the exact consolidation layer your slides describe: “what matters” without tool switching.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:14px;">
+            <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+              <h2>✨ Matched opportunities (contextual)</h2>
+              <div class="sub">Surface research / experiential options inside the workflow</div>
+            </div>
+            <div class="bd" style="padding:0;">
+              <div class="rows">
+                ${oppMatches.length ? oppMatches.map(o => {
+                  const saved = (state.savedOppIds||[]).includes(o.id || o.title);
+                  return `
+                    <div class="row" data-searchable="1">
+                      <div class="l">
+                        <div class="t">${escapeHtml(o.title)}</div>
+                        <div class="m">
+                          ${(o.tags||[]).slice(0,6).map(t=>`#${escapeHtml(t)}`).join(" ")}
+                          • Fit <span class="mono">${escapeHtml(o.score)}</span>
+                        </div>
+                        <div class="small" style="margin-top:4px;">
+                          Why: ${escapeHtml((o.why||[]).join(" • "))}
+                        </div>
+                      </div>
+                      <div class="r">
+                        <a class="btn" href="${o.url}" target="_blank" rel="noreferrer">Open</a>
+                        <button class="btn ${saved ? "primary" : ""}" data-save-opp-home="${escapeHtml(o.id || o.title)}">${saved ? "Saved" : "Save"}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("") : `<div class="note">No opportunities found.</div>`}
+              </div>
+            </div>
+          </div>
+
+          ${renderSetupCardHTML()}
+        </div>
+      </div>
+
+      ${isFaculty ? renderFacultyCardHTML() : ""}
+      ${isAdvisor ? renderAdvisorCardHTML() : ""}
+      ${renderUXCardHTML()}
+    `;
+
+    wireSetupCardHandlers();
+    wireHomeMvpHandlers();
+    wireUXHandlers();
+    if (isFaculty) wireFacultyHandlers();
+    setBadges();
+  }
+
+  function renderSetupCardHTML(){
+    const isOpen = !!state.ui.setupOpen;
+    return `
+      <div class="card" id="setupCard" style="grid-column: span 12;">
+        <div class="hd">
+          <h2>⚙ Setup / Import (No admin needed)</h2>
+          <div class="sub">
+            ${state.mode === "mock" ? "Using preset dataset" : "Using imported dataset"}
+            • <button class="btn" id="btnToggleSetup" style="padding:8px 10px;">${isOpen ? "Hide" : "Show"}</button>
+          </div>
+        </div>
+        <div class="bd ${isOpen ? "" : "hidden"}" id="setupBody">
+          <div class="three-col">
+            <div class="note good">
+              <strong>Best hackathon strategy (no admin):</strong>
+              <ul>
+                <li>Demo the UX in an LMS-style interface</li>
+                <li>Use presets + JSON import + calendar import to prove realism</li>
+                <li>Explain “Path to LTI” without claiming it’s installed</li>
+              </ul>
+            </div>
+
+            <div class="note">
+              <strong>Demo Presets</strong>
+              <div class="small" style="margin-top:6px;">Switch scenarios instantly for judging.</div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                ${PRESETS.map(p => `<button class="btn" data-preset="${escapeHtml(p.name)}">${escapeHtml(p.name)}</button>`).join("")}
+              </div>
+            </div>
+
+            <div class="note warn">
+              <strong>Import options</strong>
+              <ul>
+                <li><b>JSON import</b>: paste or upload a dataset</li>
+                <li><b>ICS import</b>: bring calendar events in as deadlines</li>
+              </ul>
+              <div class="small">All imports are local in your browser (no server).</div>
+            </div>
+          </div>
+
+          <div class="two-col" style="margin-top:14px;">
+            <div class="card" style="box-shadow:none; background:transparent; border:0;">
+              <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                <h2>⬆ Import JSON dataset</h2>
+                <div class="sub">Paste OR upload a .json file</div>
+              </div>
+              <div class="bd" style="padding:0;">
+                <div class="field">
+                  <label>Upload JSON file</label>
+                  <input type="file" id="jsonFile" accept="application/json,.json" />
+                </div>
+                <div class="field" style="margin-top:10px;">
+                  <label>Or paste JSON</label>
+                  <textarea id="jsonPaste" placeholder='{"courses":[...],"deadlines":[...],"...":...}'></textarea>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                  <button class="btn primary" id="btnImportJSON">Import JSON</button>
+                  <button class="btn danger" id="btnResetToPreset">Reset to preset</button>
+                </div>
+                <div class="note" style="margin-top:10px;">
+                  <strong>Expected shape</strong> (minimum):
+                  <div class="mono small" style="margin-top:6px;">
+                    { "courses":[{orgUnitId,code,name}], "deadlines":[...], "announcements":[...], "grades":[...], "opportunities":[...] }
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="box-shadow:none; background:transparent; border:0;">
+              <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                <h2>📅 Import calendar (.ics)</h2>
+                <div class="sub">Adds events as deadlines</div>
+              </div>
+              <div class="bd" style="padding:0;">
+                <div class="field">
+                  <label>Upload ICS file</label>
+                  <input type="file" id="icsFile" accept="text/calendar,.ics" />
+                </div>
+                <div class="note warn" style="margin-top:10px;">
+                  ICS import proves consolidation without admin/API access. Imported events flow into “Timeline” and “Priority Planner”.
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                  <button class="btn primary" id="btnMergeICS">Merge ICS into deadlines</button>
+                </div>
+                <div class="small" style="margin-top:10px;">
+                  Tip: export an .ics from any calendar, then import here for a realistic deadline feed.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="note" style="margin-top:14px;">
+            <strong>Path to LTI (what you say in the demo):</strong>
+            “When Carleton can register the tool, this same UI is launched via LTI 1.3, and a thin backend brokers tokens to fetch enrollments, grades, calendar, Zoom links, and analytics—without exposing secrets in the browser.”
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFacultyCardHTML(){
+    return `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2><span class="tag mono">Phase 2</span> Faculty Analytics Panel</h2>
+          <div class="sub">Explainable at-risk flags embedded into workflow</div>
+        </div>
+        <div class="bd">
+          <div class="note warn">
+            Demo panel using the dataset roster. Production would pull Brightspace activity + grades + overdue signals and recommend supportive actions.
+          </div>
+          <div class="two-col" style="margin-top:12px;">
+            <div class="field">
+              <label>Course</label>
+              <select id="facultyCourseSel">
+                ${(state.data.courses||[]).map(c => `<option value="${escapeHtml(c.orgUnitId)}">${escapeHtml(c.code)} — ${escapeHtml(c.name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label>Intervention playbook</label>
+              <select id="facultyPlaybookSel">
+                <option value="nudge">Gentle nudge</option>
+                <option value="officehours">Invite to office hours</option>
+                <option value="advisor">Escalate to advisor (with consent)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;" id="facultyTableWrap"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAdvisorCardHTML(){
+    const adv = state.data.advisor || { workloadHours: 0, notes:"", focus:[] };
+    const deadlines = (state.data.deadlines||[]).filter(d => d.due).slice().sort((a,b)=> new Date(a.due)-new Date(b.due));
+    const buckets = bucketByDay(deadlines, 7);
+
+    const opps = (state.data.opportunities||[]).map(o => ({
+      ...o,
+      score: opportunityFitScore(o, state.data.courses),
+      why: opportunityReasons(o, state.data.courses)
+    })).sort((a,b)=> b.score-a.score).slice(0,6);
+
+    return `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2><span class="tag mono">Phase 3</span> Advisor View + Opportunity Surfacing</h2>
+          <div class="sub">Unified workload & contextual opportunities</div>
+        </div>
+        <div class="bd">
+          <div class="split">
+            <div>
+              <div class="note good">
+                <strong>Advisor snapshot</strong>
+                <div style="margin-top:8px">
+                  <span class="tag"><strong>Estimated workload:</strong> ${escapeHtml(adv.workloadHours)} hrs/week</span>
+                  ${(adv.focus||[]).slice(0,4).map(f=> `<span class="tag mono">${escapeHtml(f)}</span>`).join("")}
+                </div>
+                <div style="margin-top:10px" class="small">${escapeHtml(adv.notes||"")}</div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:transparent; border:0; margin-top:12px;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>📆 Workload timeline (next 7 days)</h2>
+                  <div class="sub">A single view across courses</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">${renderBucketList(buckets)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card" style="box-shadow:none; background:transparent; border:0;">
+                <div class="hd" style="border:0; background:transparent; padding:0 0 10px;">
+                  <h2>✨ Opportunities (matched)</h2>
+                  <div class="sub">Top suggestions based on context</div>
+                </div>
+                <div class="bd" style="padding:0;">
+                  <div class="rows">
+                    ${opps.map(o => `
+                      <div class="row" data-searchable="1">
+                        <div class="l">
+                          <div class="t">${escapeHtml(o.title)}</div>
+                          <div class="m">${(o.tags||[]).map(t=>`#${escapeHtml(t)}`).join(" ")} • Fit ${o.score}</div>
+                          <div class="small" style="margin-top:4px;">Why: ${escapeHtml((o.why||[]).join(" • "))}</div>
+                        </div>
+                        <div class="r">
+                          <a class="btn" href="${o.url}" target="_blank" rel="noreferrer">Open</a>
+                        </div>
+                      </div>
+                    `).join("") || `<div class="note">No opportunities found.</div>`}
+                  </div>
+                  <div class="note" style="margin-top:10px;">
+                    Demo note: in production, this is where institutional research/experiential opportunities are surfaced inside Brightspace.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUXCardHTML(){
+    return `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2><span class="tag mono">Phase 4</span> Student-led UX iteration loop</h2>
+          <div class="sub">Feedback capture + export artifacts for judges</div>
+        </div>
+        <div class="bd">
+          <div class="two-col">
+            <div>
+              <div class="note">
+                Capture friction points during testing, export JSON, and show your iteration story.
+              </div>
+              <div class="two-col" style="margin-top:12px;">
+                <div class="field">
+                  <label>Friction point</label>
+                  <select id="uxType">
+                    <option>Too many places to check</option>
+                    <option>Missed a deadline</option>
+                    <option>Didn’t see an announcement</option>
+                    <option>Hard to find Zoom/office hours</option>
+                    <option>Confusing course layout differences</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Severity</label>
+                  <select id="uxSeverity">
+                    <option value="1">1 (minor)</option>
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="4">4</option>
+                    <option value="5">5 (major)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" style="margin-top:10px;">
+                <label>Details</label>
+                <textarea id="uxDetails" placeholder="What happened? What did you expect?"></textarea>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                <button class="btn primary" id="uxSave">Save feedback</button>
+                <button class="btn" id="uxExport">Export feedback JSON</button>
+                <button class="btn danger" id="uxClear">Clear</button>
+              </div>
+            </div>
+            <div>
+              <div class="note warn">
+                Suggested success metrics to say out loud:
+                <ul>
+                  <li>Clicks/time to reach “what’s due” decreases</li>
+                  <li>Missed deadlines decrease</li>
+                  <li>Instructor “where is X?” clarifications decrease</li>
+                </ul>
+              </div>
+              <div id="uxList" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCourses(){
+    const grid = $("#coursesGrid");
+    const data = state.data;
+    const deadlines = (data.deadlines||[]).filter(d => d.due).slice().sort((a,b)=> new Date(a.due)-new Date(b.due));
+
+    const cards = (data.courses||[]).map(c => {
+      const next = deadlines.find(d => String(d.orgUnitId) === String(c.orgUnitId) && daysUntil(d.due) >= -7);
+      return `
+        <div class="card" style="grid-column: span 6;" data-searchable="1">
+          <div class="hd">
+            <h2>${escapeHtml(c.code)} • ${escapeHtml(c.name)}</h2>
+            <div class="sub">${escapeHtml(c.instructor || "—")}</div>
+          </div>
+          <div class="bd">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <span class="tag mono">OrgUnit ${escapeHtml(c.orgUnitId ?? "—")}</span>
+              ${c.zoom ? `<a class="tag" href="${c.zoom}" target="_blank" rel="noreferrer">Zoom join</a>` : `<span class="tag">No Zoom link</span>`}
+            </div>
+            <div style="margin-top:10px;">
+              ${next ? `
+                <div class="note warn">
+                  <strong>Next item:</strong> ${escapeHtml(next.title)} • ${fmtDateTime(next.due)}
+                  <div class="small">${escapeHtml(next.type||"Task")} • ${escapeHtml(next.points ?? 0)} pts</div>
+                </div>
+              ` : `
+                <div class="note">No upcoming items found for this course.</div>
+              `}
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn" data-jump="home">Back to dashboard</button>
+              <button class="btn" data-open-course="${escapeHtml(c.orgUnitId)}">Open course (demo)</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    grid.innerHTML = `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2>Courses</h2>
+          <div class="sub">Consistent layout across courses</div>
+        </div>
+        <div class="bd">
+          <div class="note">
+            This section demonstrates a consistent “course card” pattern regardless of instructor setup—one of the main cognitive load reducers.
+          </div>
+          <div class="grid" style="margin-top:14px;">
+            ${cards || `<div class="note">No courses in dataset.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    $$("#coursesGrid [data-open-course]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const org = btn.getAttribute("data-open-course");
+        const c = (state.data.courses||[]).find(x => String(x.orgUnitId) === String(org));
+        toast("Demo action", c ? `Pretend opening ${c.code} in Brightspace.` : "Course not found.");
+      });
+    });
+    $$("#coursesGrid [data-jump]").forEach(btn => btn.addEventListener("click", () => jumpTo(btn.getAttribute("data-jump"))));
+  }
+
+  function renderGrades(){
+    const grid = $("#gradesGrid");
+    const data = state.data;
+
+    const stats = computeGradeStats(data.grades||[]);
+    const gradeRows = (data.grades||[]).slice().map(g => {
+      const c = courseById(g.orgUnitId);
+      const pct = (g.outOf > 0) ? Math.round((g.score/g.outOf)*100) : null;
+      const cls = pct == null ? "" : (pct >= 80 ? "good" : pct >= 65 ? "warn" : "bad");
+      return { ...g, courseCode: c ? c.code : "—", courseName: c ? c.name : "—", pct, cls };
+    }).sort((a,b)=> (b.pct ?? -1) - (a.pct ?? -1));
+
+    const filterOptions = [{label:"All courses", value:"all"}].concat((data.courses||[]).map(c => ({label:`${c.code} — ${c.name}`, value:String(c.orgUnitId)})));
+
+    grid.innerHTML = `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2>Grades</h2>
+          <div class="sub">Snapshot + explainable aggregation</div>
+        </div>
+        <div class="bd">
+          <div class="two-col">
+            <div class="note good">
+              <strong>Overall (demo)</strong>
+              <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;">
+                <span class="tag"><strong>Aggregate:</strong> ${stats.overallPercent != null ? stats.overallPercent + "%" : "—"}</span>
+                <span class="tag mono">${escapeHtml(stats.note)}</span>
+              </div>
+              <div class="small" style="margin-top:8px;">
+                In a real integration, you’d show “grade deltas” and contextual links to feedback.
+              </div>
+            </div>
+
+            <div class="note">
+              <strong>Filter</strong>
+              <div class="small" style="margin-top:6px;">This makes the demo feel like a real LMS gradebook view.</div>
+              <div class="field" style="margin-top:10px;">
+                <label>Course</label>
+                <select id="gradeCourseFilter">
+                  ${filterOptions.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <table id="gradesTable">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Course</th>
+                  <th class="right">Score</th>
+                  <th>Perf</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${gradeRows.slice(0, 50).map(r => `
+                  <tr data-org="${escapeHtml(r.orgUnitId)}" data-searchable="1">
+                    <td>${escapeHtml(r.item)}</td>
+                    <td>${escapeHtml(r.courseCode)} <span class="small">•</span> <span class="small">${escapeHtml(r.courseName)}</span></td>
+                    <td class="right">${escapeHtml(r.score)}/${escapeHtml(r.outOf)}</td>
+                    <td>${r.pct == null ? `<span class="tag">—</span>` : `<span class="tag ${r.cls}">${r.pct}%</span>`}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="4" class="small">No grades in dataset.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note" style="margin-top:12px;">
+            Slide-aligned message: “Grades become actionable only when merged with deadlines + notifications + risk signals.”
+          </div>
+        </div>
+      </div>
+    `;
+
+    $("#gradeCourseFilter").addEventListener("change", () => applyGradeFilter());
+    applyGradeFilter();
+  }
+
+  function applyGradeFilter(){
+    const sel = $("#gradeCourseFilter");
+    if (!sel) return;
+    const v = sel.value;
+    $$("#gradesTable tbody tr").forEach(tr => {
+      const org = tr.getAttribute("data-org");
+      tr.style.display = (v === "all" || String(org) === String(v)) ? "" : "none";
+    });
+    applySearchUI();
+  }
+
+  function renderOpps(){
+    const grid = $("#oppsGrid");
+    const data = state.data;
+
+    const list = (data.opportunities||[]).map(o => ({
+      ...o,
+      score: opportunityFitScore(o, data.courses),
+      why: opportunityReasons(o, data.courses)
+    })).sort((a,b)=> b.score-a.score);
+
+    grid.innerHTML = `
+      <div class="card" style="grid-column: span 12;">
+        <div class="hd">
+          <h2>Opportunities</h2>
+          <div class="sub">Contextual surfacing (research + experiential) — explainable matching</div>
+        </div>
+        <div class="bd">
+          <div class="note good">
+            <strong>Why this matters</strong>: opportunity surfacing is an innovation win when it appears inside the student workflow, not buried on separate sites.
+          </div>
+
+          <div class="grid" style="margin-top:14px;">
+            ${list.map(o => {
+              const key = (o.id || o.title);
+              const saved = (state.savedOppIds||[]).includes(key);
+              return `
+                <div class="card" style="grid-column: span 6;" data-searchable="1">
+                  <div class="hd">
+                    <h2>${escapeHtml(o.title)}</h2>
+                    <div class="sub">Fit score: <span class="tag ${o.score>=60?'good':o.score>=30?'warn':''}">${o.score}</span></div>
+                  </div>
+                  <div class="bd">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                      ${(o.tags||[]).slice(0,6).map(t=> `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+                      ${(o.fit||[]).slice(0,4).map(f=> `<span class="tag mono">${escapeHtml(f)}</span>`).join("")}
+                    </div>
+                    <div class="note" style="margin-top:10px;">
+                      <strong>Why this match:</strong> ${escapeHtml((o.why||[]).join(" • "))}
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                      <a class="btn primary" href="${o.url}" target="_blank" rel="noreferrer">Open</a>
+                      <button class="btn ${saved ? "primary" : ""}" data-save-opp="${escapeHtml(key)}">${saved ? "Saved" : "Save"}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("") || `<div class="note">No opportunities in dataset.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    $$("#oppsGrid [data-save-opp]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-save-opp");
+        toggleSaveOpp(id);
+        renderAll();
+        toast("Saved list updated", (state.savedOppIds||[]).length ? `Saved: ${(state.savedOppIds||[]).length} item(s).` : "No saved opportunities.");
+      });
+    });
+  }
+
+  // ------------------------------
+  // Saving opportunities
+  // ------------------------------
+  function toggleSaveOpp(id){
+    state.savedOppIds = state.savedOppIds || [];
+    const idx = state.savedOppIds.indexOf(id);
+    if (idx >= 0) state.savedOppIds.splice(idx, 1);
+    else state.savedOppIds.push(id);
+    saveState();
+  }
+
+  // ------------------------------
+  // Faculty table wiring
+  // ------------------------------
+  function wireFacultyHandlers(){
+    const sel = $("#facultyCourseSel");
+    const wrap = $("#facultyTableWrap");
+    if (!sel || !wrap) return;
+
+    function renderTable(){
+      const roster = (state.data.facultyClasslist || []);
+      if (!roster.length){
+        wrap.innerHTML = `<div class="note">No roster data in dataset.</div>`;
+        return;
+      }
+      const playbook = $("#facultyPlaybookSel")?.value || "nudge";
+
+      const rows = roster.map(s => {
+        const score = riskScore({
+          overdueCount: s.overdue,
+          dueSoonCount: 0,
+          avgPercent: s.avg,
+          inactivityDays: s.lastActivityDays
+        });
+        const st = scoreTag(score);
+        const reason = [
+          s.overdue ? `${s.overdue} overdue` : null,
+          (s.lastActivityDays >= 7) ? `${s.lastActivityDays}d inactive` : null,
+          (s.avg < 65) ? `avg ${s.avg}%` : null
+        ].filter(Boolean).join(" • ") || "No concerning signals";
+
+        const rec =
+          playbook === "officehours" ? "Invite to office hours + suggest first step" :
+          playbook === "advisor" ? "Check-in + offer advisor support (consent-based)" :
+          "Gentle nudge + remind of next due items";
+
+        return `
+          <tr data-searchable="1">
+            <td>${escapeHtml(s.name)}</td>
+            <td class="right">${escapeHtml(s.avg)}%</td>
+            <td class="right">${escapeHtml(s.lastActivityDays)}d</td>
+            <td class="right">${escapeHtml(s.overdue)}</td>
+            <td><span class="tag ${st.cls}">${escapeHtml(st.label)}</span></td>
+            <td class="small">${escapeHtml(reason)}<div class="small" style="margin-top:4px;"><strong>Next:</strong> ${escapeHtml(rec)}</div></td>
+          </tr>
+        `;
+      }).join("");
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th class="right">Avg</th>
+              <th class="right">Inactive</th>
+              <th class="right">Overdue</th>
+              <th>Risk</th>
+              <th>Why & next action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+      applySearchUI();
+    }
+
+    sel.addEventListener("change", renderTable);
+    $("#facultyPlaybookSel")?.addEventListener("change", renderTable);
+    renderTable();
+  }
+
+  // ------------------------------
+  // Advisor timeline helpers
+  // ------------------------------
+  function bucketByDay(deadlines, days=7){
+    const buckets = [];
+    for (let i=0;i<days;i++){
+      const d = new Date();
+      d.setHours(0,0,0,0);
+      d.setDate(d.getDate()+i);
+      const key = d.toISOString().slice(0,10);
+      buckets.push({ key, date: d, items: [] });
+    }
+    for (const x of deadlines){
+      const k = new Date(x.due).toISOString().slice(0,10);
+      const b = buckets.find(b => b.key === k);
+      if (b) b.items.push(x);
+    }
+    return buckets;
+  }
+
+  function renderBucketList(buckets){
+    return buckets.map(b => {
+      const label = b.date.toLocaleDateString(undefined, { weekday:"long", month:"short", day:"numeric" });
+      const items = b.items.slice().sort((a,b)=> new Date(a.due)-new Date(b.due));
+      return `
+        <div class="row">
+          <div class="l">
+            <div class="t">${label}</div>
+            <div class="m">${items.length ? `${items.length} item(s)` : "No items"}</div>
+          </div>
+          <div class="r">
+            ${items.slice(0,2).map(i => `<span class="tag">${escapeHtml(i.title)}</span>`).join("")}
+            ${items.length > 2 ? `<span class="tag">+${items.length-2} more</span>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ------------------------------
+  // UX loop wiring
+  // ------------------------------
+  function wireUXHandlers(){
+    const listEl = $("#uxList");
+    if (!listEl) return;
+
+    const renderList = () => {
+      const items = (state.uxFeedback || []).slice().reverse();
+      listEl.innerHTML = `
+        <div class="card" style="box-shadow:none; background:rgba(255,255,255,.65); border-radius:16px; border:1px solid rgba(231,220,200,.95);">
+          <div class="hd">
+            <h2>📦 Stored feedback</h2>
+            <div class="sub">${items.length} item(s)</div>
+          </div>
+          <div class="bd">
+            ${items.length ? `
+              <div class="rows">
+                ${items.slice(0, 10).map(it => `
+                  <div class="row" data-searchable="1">
+                    <div class="l">
+                      <div class="t">${escapeHtml(it.type)} <span class="small">•</span> severity ${escapeHtml(it.severity)}</div>
+                      <div class="m">${escapeHtml(it.details || "")}</div>
+                    </div>
+                    <div class="r"><span class="tag mono">${escapeHtml(new Date(it.ts).toLocaleString())}</span></div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<div class="small">No feedback captured yet.</div>`}
+            ${items.length > 10 ? `<div class="small" style="margin-top:10px;">Showing 10 of ${items.length}. Export for full list.</div>` : ""}
+          </div>
+        </div>
+      `;
+      applySearchUI();
+    };
+
+    $("#uxSave")?.addEventListener("click", () => {
+      const type = $("#uxType").value;
+      const severity = Number($("#uxSeverity").value);
+      const details = $("#uxDetails").value.trim();
+      state.uxFeedback = state.uxFeedback || [];
+      state.uxFeedback.push({ type, severity, details, ts: Date.now() });
+      if (state.uxFeedback.length > MAX_FEEDBACK) state.uxFeedback = state.uxFeedback.slice(-MAX_FEEDBACK);
+      $("#uxDetails").value = "";
+      saveState();
+      toast("Saved", "Feedback stored locally (export it for your judge packet).");
+      renderList();
+    });
+
+    $("#uxExport")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.uxFeedback || [], null, 2)], {type:"application/json"});
+      downloadBlob(blob, "ux-feedback.json");
+      toast("Exported", "Downloaded feedback JSON.");
+    });
+
+    $("#uxClear")?.addEventListener("click", () => {
+      state.uxFeedback = [];
+      saveState();
+      toast("Cleared", "Feedback list cleared.");
+      renderList();
+    });
+
+    renderList();
+  }
+
+  // ------------------------------
+  // Home MVP wiring (new)
+  // ------------------------------
+  function wireHomeMvpHandlers(){
+    $("#prioHorizon")?.addEventListener("change", (e) => {
+      state.ui.prioHorizon = e.target.value;
+      saveState();
+      renderHome();
+      toast("Horizon updated", state.ui.prioHorizon === "week" ? "Showing week priorities." : "Showing near-term priorities.");
+    });
+
+    $("#btnFocusSprint")?.addEventListener("click", () => {
+      toast("Focus sprint (demo)", "Start a 25-minute timer for your top priority. (In production, this could create a calendar focus block.)");
+    });
+
+    $$("#homeGrid [data-focus-task]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const t = btn.getAttribute("data-focus-task");
+        toast("Start (demo)", `Opened “${t}” quick actions: timer + checklist + link-out.`);
+      });
+    });
+
+    $("#btnBookOH")?.addEventListener("click", () => toast("Office hours (demo)", "Would open instructor office hours booking / Zoom link."));
+    $("#btnMessageInstructor")?.addEventListener("click", () => toast("Message (demo)", "Would open a pre-filled message linking to the top priority task."));
+    $("#btnAddCalendarBlock")?.addEventListener("click", () => toast("Calendar block (demo)", "Would create a 60-minute focus block in Outlook/Calendar."));
+
+    $$("#homeGrid [data-save-opp-home]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-save-opp-home");
+        toggleSaveOpp(id);
+        renderAll();
+        toast("Saved (demo)", "Opportunity saved to your shortlist.");
+      });
+    });
+  }
+
+  // ------------------------------
+  // Setup card wiring
+  // ------------------------------
+  let _loadedIcsText = "";
+
+  function wireSetupCardHandlers(){
+    $("#btnToggleSetup")?.addEventListener("click", () => {
+      state.ui.setupOpen = !state.ui.setupOpen;
+      saveState();
+      renderHome();
+      applySearchUI();
+    });
+
+    $$("#setupBody [data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        pickPreset(btn.getAttribute("data-preset"));
+        renderAll();
+      });
+    });
+
+    $("#btnResetToPreset")?.addEventListener("click", () => {
+      pickPreset(state.datasetName || PRESETS[0].name);
+      renderAll();
+    });
+
+    $("#jsonFile")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const text = await f.text();
+      $("#jsonPaste").value = text.slice(0, 200000);
+      toast("Loaded", "JSON file loaded into the paste box. Click Import JSON.");
+    });
+
+    $("#btnImportJSON")?.addEventListener("click", () => {
+      try{
+        const text = $("#jsonPaste").value.trim();
+        if (!text) throw new Error("Paste JSON first (or upload a file).");
+        importJSONText(text);
+        toast("Imported", "Dataset imported successfully.");
+        renderAll();
+      } catch (err){
+        toast("Import failed", err.message || String(err));
+      }
+    });
+
+    $("#icsFile")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      _loadedIcsText = await f.text();
+      toast("Loaded", "ICS file loaded. Click “Merge ICS into deadlines”.");
+    });
+
+    $("#btnMergeICS")?.addEventListener("click", () => {
+      try{
+        if (!_loadedIcsText) throw new Error("Upload an ICS file first.");
+        const newDeadlines = parseICS(_loadedIcsText);
+        if (!newDeadlines.length) throw new Error("No events found in ICS.");
+        const existing = state.data.deadlines || [];
+        state.data.deadlines = existing.concat(newDeadlines);
+        state.mode = "import";
+        state.datasetName = state.datasetName || "Imported dataset";
+        state.lastUpdatedISO = nowISO();
+        saveState();
+        toast("Merged", `Added ${newDeadlines.length} calendar events as deadlines.`);
+        renderAll();
+      } catch (err){
+        toast("ICS merge failed", err.message || String(err));
+      }
+    });
+  }
+
+  // ------------------------------
+  // Smooth jump (offset-aware)
+  // ------------------------------
+  function jumpTo(id){
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior:"smooth", block:"start" });
+  }
+
+  $$(".navlink").forEach(a => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const id = a.getAttribute("data-jump");
+      history.replaceState(null, "", "#" + id);
+      jumpTo(id);
+    });
+  });
+
+  const sectionIds = ["home","courses","grades","opportunities"];
+  const navMap = new Map($$(".navlink").map(a => [a.getAttribute("data-jump"), a]));
+  const observer = new IntersectionObserver((entries) => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a,b)=> b.intersectionRatio - a.intersectionRatio)[0];
+    if (!visible) return;
+    const id = visible.target.id;
+    navMap.forEach((el, key) => el.classList.toggle("active", key === id));
+  }, { root: null, threshold: [0.35, 0.55, 0.75] });
+  sectionIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+
+  // ------------------------------
+  // Search behavior
+  // ------------------------------
+  $("#searchInput").addEventListener("input", (e) => {
+    state.search = e.target.value || "";
+    saveState();
+    applySearchUI();
+  });
+
+  function applySearchUI(){
+    const q = (state.search || "").trim().toLowerCase();
+    const nodes = $$("[data-searchable='1']");
+    if (!q){
+      nodes.forEach(n => n.style.display = "");
+      return;
+    }
+    nodes.forEach(n => {
+      const text = n.textContent.toLowerCase();
+      n.style.display = text.includes(q) ? "" : "none";
+    });
+  }
+
+  // ------------------------------
+  // Header actions
+  // ------------------------------
+  $("#btnRefresh").addEventListener("click", () => {
+    state.lastUpdatedISO = nowISO();
+    saveState();
+    renderAll();
+    toast("Refreshed", "Re-rendered the demo using the current dataset.");
+  });
+
+  $("#btnExportJSON").addEventListener("click", exportJSON);
+  $("#btnExportICS").addEventListener("click", exportICS);
+
+  $("#btnOpenSetup").addEventListener("click", () => {
+    state.ui.setupOpen = true;
+    saveState();
+    renderHome();
+    jumpTo("home");
+    setTimeout(() => {
+      const setup = document.getElementById("setupCard");
+      setup?.scrollIntoView({ behavior:"smooth", block:"start" });
+    }, 60);
+  });
+
+  $("#roleSelect").addEventListener("change", (e) => {
+    state.role = e.target.value;
+    saveState();
+    renderHome();
+    applySearchUI();
+    toast("Role switched", `Now showing: ${state.role}`);
+  });
+
+  window.addEventListener("load", () => {
+    const hash = (location.hash || "").replace("#","");
+    if (sectionIds.includes(hash)) setTimeout(()=> jumpTo(hash), 10);
+  });
+
+  // Initial render
+  $("#roleSelect").value = state.role || "student";
+  renderAll();
+
+})();
+</script>
+</body>
+</html>
